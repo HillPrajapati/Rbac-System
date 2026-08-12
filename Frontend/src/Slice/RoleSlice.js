@@ -6,8 +6,8 @@ const API = "http://localhost:5000/api/role";
 // Get Departments
 export const getRoleFrontend = createAsyncThunk(
   "Role/getRole",
-  async () => {
-    const response = await axios.post(`${API}/getRole`);
+  async (filterBody) => {
+    const response = await axios.post(`${API}/getRole`, filterBody);
     return response.data;
   }
 );
@@ -15,10 +15,10 @@ export const getRoleFrontend = createAsyncThunk(
 // Add Department
 export const addRoleFrontend = createAsyncThunk(
   "Role/addRole",
-  async (roleData) => {
+  async (name) => {
     const response = await axios.post(
       `${API}/createRole`,
-      roleData
+      {name}
     );
     return response.data.data;
   }

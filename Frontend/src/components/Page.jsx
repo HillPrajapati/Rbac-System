@@ -78,7 +78,7 @@ const Page = () => {
 
                 {selectedSidebar === 2 && <Branch limitNumb={limitNumb} />}
 
-                {selectedSidebar === 3 && <RoleList />}
+                {selectedSidebar === 3 && <RoleList limitNumb={limitNumb}/>}
 
                 {selectedSidebar === 4 && <FormList/>}
 

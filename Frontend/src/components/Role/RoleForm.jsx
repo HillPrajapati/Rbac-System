@@ -1,19 +1,49 @@
 import axios from 'axios'
-import React from 'react'
+import React, { useEffect } from 'react'
 import { useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import { addRoleFrontend, editRoleFrontend, findByIdRoleFrontend } from '../../Slice/RoleSlice'
 
-const RoleForm = ({setAddCompOpen}) => {
+const RoleForm = ({setAddCompOpen, id}) => {
 
     const [name, setName] = useState('')
 
+      const dispatch = useDispatch()
+    const { roles, roleObj } = useSelector((state) => state.Role) 
+  
+    useEffect(() => {
+        if(id.length >0) {
+            dispatch(findByIdRoleFrontend(id))
+        }
+    },[id])
+
+    
+    useEffect(() => {
+
+      if(roleObj){
+         setName( roleObj.name )
+
+      }
+    }, [roleObj])
+
+    
     const handleCHange = (e) => {
 
         setName(e.target.value)
     }
 
     const handleSave = async() => {
-         
-        const r = await axios.post('http://localhost:5000/api/role/createRole', {name})
+
+       if(id.length >0) {
+          await dispatch(editRoleFrontend({id:id, name: name}))
+       } 
+
+       else{
+        await dispatch(addRoleFrontend(name))
+       }
+
+       setAddCompOpen(false) 
+
     }
 
   return (
@@ -21,9 +51,9 @@ const RoleForm = ({setAddCompOpen}) => {
 
         <button onClick={() => setAddCompOpen(false)}> X</button>
        
-       <input type='text' placeholder='ROle Name' onChange={(e) => handleCHange(e)}/>
+       <input type='text' placeholder='ROle Name' value={name} onChange={(e) => handleCHange(e)}/>
 
-       <button onClick={handleSave}> Save </button>
+       <button onClick={handleSave}> {id.length>0 ? 'Edit' : 'Save'} </button>
     </div>
   )
 }

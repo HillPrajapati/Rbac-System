@@ -18,8 +18,8 @@ exports.createRole = async (req, res) => {
 
         }
 
-        const cr = await roleSchema.create({ name  })
-        res.status(200).json({ msg: 'role Registered succesfully', data:cr })
+        const cr = await roleSchema.create({ name })
+        res.status(200).json({ msg: 'role Registered succesfully', data: cr })
 
     }
 
@@ -34,11 +34,19 @@ exports.createRole = async (req, res) => {
 exports.getRole = async (req, res) => {
 
     // const { limitBody, skipBody, sortBody, searchBody, sortByBody } = req.body
-// (searchBody).sort(sortBody).limit(limitBody).skip(limitBody * skipBody)
+    // (searchBody).sort(sortBody).limit(limitBody).skip(limitBody * skipBody)
+
+    const { limitBody, skipBody } = req.body
+
     try {
 
-        const cr = await roleSchema.find()
-        res.status(200).json({ msg: 'All roles Registered users are here ', data:cr })
+        const cr = await roleSchema.find().limit(limitBody).skip(limitBody * skipBody)
+        const count = await roleSchema.countDocuments()
+        res.status(200).json({
+            msg: 'All roles Registered users are here ',
+            data: cr,
+            count: count
+        })
 
     }
 
@@ -49,12 +57,28 @@ exports.getRole = async (req, res) => {
     }
 }
 
+exports.findByIdRole = async (req, res) => {
+
+    const { id } = req.body
+
+    try {
+
+        const cr = await roleSchema.findOne({ _id: id, isDeleted: false })
+        return res.status(200).json({ msg: 'found succesfully', data: cr })
+
+    }
+    catch (err) {
+
+        return res.status(400).json({ msg: 'Not found', err: err.msg })
+
+    }
+}
+
 
 exports.updateRole = async (req, res) => {
 
-    const { id } = req.params
 
-       const { name } = req.body
+    const { name, id } = req.body
 
 
     try {
@@ -63,7 +87,7 @@ exports.updateRole = async (req, res) => {
             return res.status(401).json({ msg: ' name not found' })
         }
 
-        const cr = await roleSchema.findByIdAndUpdate(id, { name, updatedAt: Date.now()})
+        const cr = await roleSchema.findByIdAndUpdate(id, { name, updatedAt: Date.now() })
         res.status(200).json({ msg: 'updated succesfully', data: cr })
 
     }
@@ -76,19 +100,20 @@ exports.updateRole = async (req, res) => {
 
 exports.deleteRole = async (req, res) => {
 
-    const { id } = req.params
+    const { id } = req.body
 
     try {
 
-        const de = await roleSchema.findByIdAndDelete(
+        const de = await roleSchema.findByIdAndUpdate(
             id,
             {
                 isDeleted: true,
-                isActive: false
+                updatedAt: Date.now()
             },
             {
                 new: true
             }
+
         );
 
         res.status(200).json({

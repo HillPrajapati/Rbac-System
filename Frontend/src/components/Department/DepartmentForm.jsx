@@ -40,7 +40,6 @@ const DepartmentForm = ({ setAddCompOpen, id, setEditId }) => {
             dispatch(findByIdDepartment(id))
         }
 
-
     }, [id])
 
     useEffect(() => {

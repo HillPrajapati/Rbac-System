@@ -8,6 +8,8 @@ router.post("/createRole", roleController.createRole);
 
 router.post("/getRole", roleController.getRole);
 
+router.post("/findByIdRole", roleController.findByIdRole);
+
 router.post("/updateRole", roleController.updateRole);
 
 router.post("/deleteRole", roleController.deleteRole);

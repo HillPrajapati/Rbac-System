@@ -4,26 +4,50 @@ import { useNavigate } from "react-router-dom";
 import { useState } from 'react';
 import { useEffect } from 'react';
 import axios from 'axios';
+import { deletRoleFrontend, getRoleFrontend } from '../../Slice/RoleSlice';
+import { useDispatch, useSelector } from 'react-redux';
 
-const RoleList = () => {
+const RoleList = ({ limitNumb }) => {
 
     const [addCompOpen, setAddCompOpen] = useState(false)
-    const [allRoles, setAllRoles] = useState([])
+    const [ filterBody, setFilterBody] = useState({limitBody:1, skipBody:0})
+    const [editId, setEditId] =  useState('')
 
-    // const handleGetApi = async (onj, bool, handleAddCLick, arr) => {
+    const dispatch = useDispatch()
+    const { roles, count } = useSelector((state) => state.Role)
 
-    //     // const g = await axios.post('http://localhost:5000/api/role/getRole')
-    //     // setAllRoles(g.data.data)
-    //     // console.log(g.data.data)
-    //     handleAddCLick()
-    // }
+    let finalCount = Math.ceil( count / filterBody.limitBody)
+    const ArrOfFinalCount = Array.from({length: finalCount}, (_,i) => i )
 
-  
+
+    const handleGetApi = async () => {
+        await dispatch(getRoleFrontend(filterBody))
+    }
+
     useEffect(() => {
-    },[])
+
+        handleGetApi()
+    }, [filterBody])
 
     const handleAddCLick = () => {
         setAddCompOpen(true)
+    }
+
+    const handleLimitChange = (e) => {
+        setFilterBody((p) => ({...p, limitBody: e.target.value, skipBody:0}))
+    }
+
+    const handleButtonCount = (a) => {
+         setFilterBody((p) => ({...p, skipBody:a}))
+    }
+
+    const handleEdit = (d) => {
+        setAddCompOpen(true)
+         setEditId(d)
+    }
+
+    const handleDelete = async(d) => {
+        await dispatch(deletRoleFrontend(d))
     }
 
     return (
@@ -52,13 +76,16 @@ const RoleList = () => {
                             <th style={{ border: "1px solid black", padding: "8px" }}> isDelete</th>
                         </tr>
 
-                        {allRoles.map((d) =>
+                        {roles.map((d) =>
                             <tr>
                                 <td style={{ border: "1px solid black", padding: "8px" }}> {d.name}</td>
                                 <td style={{ border: "1px solid black", padding: "8px" }}> {d.createdAt}</td>
                                 <td style={{ border: "1px solid black", padding: "8px" }}> {d.updatedAt}</td>
-                                <td style={{ border: "1px solid black", padding: "8px" }}> {d.isActive ? 'true' : 'false' }</td>
+                                <td style={{ border: "1px solid black", padding: "8px" }}> {d.isActive ? 'true' : 'false'}</td>
                                 <td style={{ border: "1px solid black", padding: "8px" }}> {d.isDeleted ? 'true' : 'false'}</td>
+                                <td style={{ border: "1px solid black", padding: "8px" }}> <button onClick={() =>handleEdit(d._id)}> Edit </button></td>
+                                <td style={{ border: "1px solid black", padding: "8px" }}> <button onClick={() => handleDelete(d._id)}> Delete </button></td>
+
 
                             </tr>)}
                     </table>
@@ -70,20 +97,27 @@ const RoleList = () => {
                         </div>
 
                         <div>
-                            <select>
-                                <option> Select Page </option>
-                                <option> 1</option>
-                                <option> 2</option>
+                            <select onChange={(e) =>handleLimitChange(e)}>
+                                        <option> Select Page </option>
+                                
+                                {limitNumb.map((p) =>
+                                    <>
+                                        <option value={p}> {p}</option>
+                                    </>)}
                             </select>
                         </div>
                     </div>
 
+                    {ArrOfFinalCount.map((a) => (
+                        <button onClick={() => handleButtonCount(a)}> {a} </button>
+                    ))}
+
                     <div style={{ display: 'flex' }}>
-                        <h4> Total Page :</h4>
+                        <h4> Total count : {count} </h4>
                     </div>
                 </div>
                 :
-                <RoleForm setAddCompOpen={setAddCompOpen} />
+                <RoleForm setAddCompOpen={setAddCompOpen} id={editId} />
             }
 
 
