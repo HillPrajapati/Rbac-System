@@ -15,13 +15,13 @@ const Page = () => {
     { name: 'UserProfile', icon: 3, id: 4 },
     { name: 'Department', icon: 4, id: 5 }]
 
-    const limitNumb = [1, 2, 3]
+    const limitNumb = [1, 2, 3, 5]
 
     const [selectedSidebar, setSelectedSidebar] = useState(1)
 
     const handleClickSidebar = (a) => {
         setSelectedSidebar(a.id)
-        console.log(a.id)
+
     }
 
     return (
@@ -80,7 +80,7 @@ const Page = () => {
 
                 {selectedSidebar === 3 && <RoleList limitNumb={limitNumb}/>}
 
-                {selectedSidebar === 4 && <FormList/>}
+                {selectedSidebar === 4 && <FormList limitNumb = { limitNumb }/>}
 
                 {selectedSidebar === 5 && <DepartmentList limitNumb={limitNumb}/>}
 

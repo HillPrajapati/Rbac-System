@@ -8,7 +8,9 @@ router.post("/createUserProfile", userProfileController.createUserProfile);
 
 router.post("/getUserProfile", userProfileController.getUserProfile);
 
-// router.post("/updateUserProfile/:id", userProfileController.updateUserProfile);
+router.post("/findByIdProfile", userProfileController.findByIdProfile);
+
+router.post("/updateUserProfile", userProfileController.EditUserProfile);
 
 // router.post("/deleteUserProfile/:id", userProfileController.deleteUserProfile);
 

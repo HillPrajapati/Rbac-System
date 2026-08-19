@@ -2,8 +2,12 @@ import React from 'react'
 import { useState } from 'react'
 import axios from 'axios'
 import { useEffect } from 'react'
+import { getRoleFrontend } from '../../Slice/RoleSlice'
+import { getDepartments } from '../../Slice/DepartmentSlice'
+import { useDispatch, useSelector } from 'react-redux'
 
-const Form = ({setAddCompOpen}) => {
+
+const Form = ({ setAddCompOpen, id }) => {
 
     const [formObj, setFormObj] = useState({ email: '', password: '', username: '', memborship: [], education: [] })
     //memborship
@@ -19,6 +23,23 @@ const Form = ({setAddCompOpen}) => {
     const [cgpa, setCgpa] = useState(0)
     //rolelistapi
     const [roleList, setRoleList] = useState([])
+
+    const dispatch = useDispatch()
+    const { departments } = useSelector((state) => state.department)
+    const { roles } = useSelector((state) => state.Role)
+
+    //findByIdObj
+    const [editIdObj, setEditIdObj] = useState({})
+
+    const handleRoleDepartmentApisForGet = async () => {
+
+        await Promise.all([dispatch(getRoleFrontend()),
+        dispatch(getDepartments())])
+    }
+
+    useEffect(() => {
+        handleRoleDepartmentApisForGet()
+    }, [])
 
 
     const handleChange = (e) => {
@@ -69,7 +90,7 @@ const Form = ({setAddCompOpen}) => {
 
         const eObject = { degree: degree, institution: institution, year: year, cgpa: cgpa }
 
-        const h = formObj.education.find(e => e.degree == degree && e.institution == institution && e.year == year)
+        const h = formObj?.education?.find(e => e.degree == degree && e.institution == institution && e.year == year)
 
         if (h) {
             return setError('This Education detail is already exists')
@@ -86,8 +107,19 @@ const Form = ({setAddCompOpen}) => {
 
     const handleSave = async () => {
 
-        const r = await axios.post('http://localhost:5000/api/userProfile/createUserProfile', formObj)
-        console.log(r)
+        if (id) {
+
+            const r = await axios.post('http://localhost:5000/api/userProfile/updateUserProfile', {...formObj, id: id})
+            setFormObj({ email: '', password: '', username: '', memborship: [], education: [] })
+            setAddCompOpen(false)
+
+        }
+        else {
+
+            const r = await axios.post('http://localhost:5000/api/userProfile/createUserProfile', formObj)
+            setFormObj({ email: '', password: '', username: '', memborship: [], education: [] })
+            setAddCompOpen(false)
+        }
     }
 
     const roleListApi = async () => {
@@ -100,6 +132,44 @@ const Form = ({setAddCompOpen}) => {
 
         roleListApi()
     }, [])
+
+    const idFunc = async () => {
+
+        if (id.length > 0) {
+            const x = await axios.post('http://localhost:5000/api/userProfile/findByIdProfile', { searchBody: { _id: id } })
+            let ans = x.data.data
+            setEditIdObj(ans)
+            setFormObj({ email: ans?.email, username: ans?.profileData?.username, memborship: ans?.memberships, education: ans?.profileData?.education })
+
+        }
+    }
+
+
+    const handleMemborFieldCancel = (indexOfClikedElement) => {
+
+        const newData = formObj.memborship.filter((_, i) => i !== indexOfClikedElement)
+        setFormObj((p) => ({ ...p, memborship: newData }))
+    }
+
+    const handleEducationFieldCancel = (indexOfEducatedClickedElement) => {
+
+        const newData = formObj.education.filter((_, i) => i !== indexOfEducatedClickedElement)
+        setFormObj((p) => ({ ...p, education: newData }))
+    }
+
+
+    useEffect(() => {
+
+
+        if (id.length > 0) {
+
+            // const eObject = { degree: degree, institution: institution, year: year, cgpa: cgpa }
+
+            idFunc()
+
+        }
+
+    }, [id])
 
 
     return (
@@ -125,16 +195,20 @@ const Form = ({setAddCompOpen}) => {
 
             <select onChange={(e) => handleSelectorChange(e)} name='roleId' value={role}>
                 <option> Select Role</option>
-                {roleList.map((r) => 
-                <>
-                <option value={r._id}> {r.name} </option>
-                </>)}
+                {roles.map((r) =>
+                    <>
+                        <option value={r._id}> {r.name} </option>
+                    </>)}
             </select>
 
             <select onChange={(e) => handleDepartChange(e)} name='departmentId' value={depart}>
                 <option> Select Department</option>
-                <option value={'DA'}> DA </option>
-                <option value={'DB'}> DB </option>
+                {departments.map((d) =>
+                    <>
+                        <option value={d._id}> {d.name} </option>
+
+                    </>)
+                }
             </select>
 
 
@@ -146,11 +220,13 @@ const Form = ({setAddCompOpen}) => {
             <br /><br />
 
 
-            {formObj.memborship.map((d) => (
+            {formObj.memborship.map((d, index) => (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <div> {d.roleId}</div>
                     <div> {d.departmentId}</div>
                     <div> {d.isPrimary ? 'true' : 'false'}</div>
+
+                    <div> <button onClick={() => handleMemborFieldCancel(index)}> X </button></div>
                 </div>
             ))}
 
@@ -163,13 +239,16 @@ const Form = ({setAddCompOpen}) => {
 
             <button onClick={handleEducationAddStore}> Add </button>
 
-            {formObj.education.map((e) => (
+            {formObj?.education?.map((e, eIndex) => (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
 
                     <div> {e.degree} </div>
                     <div> {e.institution} </div>
                     <div> {e.year} </div>
                     <div> {e.cgpa} </div>
+
+                    <div> <button onClick={() => handleEducationFieldCancel(eIndex)}> X </button></div>
+
                 </div>
             ))}
 

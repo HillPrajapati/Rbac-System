@@ -36,16 +36,27 @@ exports.getDepartment = async (req, res) => {
     // const { limitBody, skipBody, sortBody, searchBody, sortByBody } = req.body
     // (searchBody).sort(sortBody).limit(limitBody).skip(limitBody * skipBody)
 
-    let { limitBody, skipBody, searchBody } = req.body
-    searchBody = { ...searchBody ,isDeleted: false }
+    let { limitBody, skipBody, searchBody } = req.body || {}
+    searchBody = { ...searchBody, isDeleted: false }
     try {
 
-        const count = await departmentSchema.countDocuments(searchBody)
+        if (limitBody == null || skipBody == null) {
+
+
+            const cr = await departmentSchema.find()
+            return res.status(200).json({ msg: 'All department Registered users are here ', data: cr })
+
+        }
+
+      else{
+
+          const count = await departmentSchema.countDocuments(searchBody)
         limitBody = parseInt(limitBody)
 
         const cr = await departmentSchema.find(searchBody).limit(limitBody).skip(limitBody * skipBody)
-        return res.status(200).json({ msg: 'All department Registered users are here ', data: cr, count: count })
+        return res.status(200).json({ msg: 'All department Registered users are here and count', data: cr, count: count })
 
+      }
     }
 
     catch (err) {
@@ -61,7 +72,7 @@ exports.findByIdDepartment = async (req, res) => {
 
     try {
 
-        const cr = await departmentSchema.findOne({ _id: id, isDeleted:false })
+        const cr = await departmentSchema.findOne({ _id: id, isDeleted: false })
         return res.status(200).json({ msg: 'found succesfully', data: cr })
 
     }

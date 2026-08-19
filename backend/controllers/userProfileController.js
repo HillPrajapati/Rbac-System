@@ -1,112 +1,3 @@
-// const userProfileSchema = require('../models/userProfileModel')
-// const bcrypt = require('bcrypt')
-
-// exports.createUserProfile = async (req, res) => {
-
-//     const { name, gender, age } = req.body
-
-//     try {
-
-//         if (!name || !gender || !age) {
-//             return res.status(400).json({
-//                 msg: "Email,  password and age are required"
-//             });
-//         }
-
-//         const isExist = await userProfileSchema.findOne({ name })
-//         if (isExist) {
-//             return res.status(401).json({ msg: 'This name is akready exists' })
-
-//         }
-
-//         const cr = await userProfileSchema.create({ name, gender, age  })
-//         res.status(200).json({ msg: 'profil Registered succesfully', data:cr })
-
-//     }
-
-//     catch (err) {
-//         res.status(400).json({
-//             msg: "Profile Not Registered",
-//             error: err.message
-//         });
-//     }
-// }
-
-// exports.getUserProfile = async (req, res) => {
-
-//     const { limitBody, skipBody, sortBody, searchBody, sortByBody } = req.body
-
-//     try {
-
-//         const cr = await userProfileSchema.find(searchBody).sort(sortBody).limit(limitBody).skip(limitBody * skipBody)
-//         res.status(200).json({ msg: 'All Profile Registered users are here ', data:cr })
-
-//     }
-
-//     catch (err) {
-
-//         res.status(400).json({ msg: 'Not All are here ', err: err.msg })
-
-//     }
-// }
-
-
-// exports.updateUserProfile = async (req, res) => {
-
-//     const { id } = req.params
-
-//        const { name, gender, age } = req.body
-
-
-//     try {
-
-//         if (!name) {
-//             return res.status(401).json({ msg: ' name not found' })
-//         }
-
-
-//         const cr = await userProfileSchema.findByIdAndUpdate(id, { name, gender, age , updatedAt: Date.now()})
-//         res.status(200).json({ msg: 'updated succesfully', data: cr })
-
-
-//     }
-//     catch (err) {
-
-//         res.status(400).json({ msg: 'Not updated', err: err.msg })
-
-//     }
-// }
-
-// exports.deleteUserProfile = async (req, res) => {
-
-//     const { id } = req.params
-
-//     try {
-
-//         const de = await userProfileSchema.findByIdAndDelete(
-//             id,
-//             {
-//                 isDeleted: true,
-//                 isActive: false
-//             },
-//             {
-//                 new: true
-//             }
-//         );
-
-//         res.status(200).json({
-
-//             msg: " deleted successfully",
-//             data: de
-//         });
-
-//     }
-//     catch (err) {
-
-//         res.status(400).json({ msg: 'Not deleted', err: err.msg })
-
-//     }
-// }
 
 
 const userProfileModel = require('../models/userProfileModel')
@@ -114,8 +5,10 @@ const userAuthModel = require('../models/userAuthModel')
 const userMemborshipModel = require('../models/userMemborshipModel')
 const roleModel = require('../models/roleModel')
 const bcrypt = require('bcrypt')
+const { ObjectId } = require('mongodb');
 
-function requireFunc({ username, education, password, email }) {
+
+function requireFunc({ username, education, password, email, isPasswordCheck = true }) {
 
     let msg = ''
 
@@ -126,7 +19,7 @@ function requireFunc({ username, education, password, email }) {
     }
 
 
-    if (password.length == 0) {
+    if (isPasswordCheck && password.length == 0) {
         msg = 'Password is required'
         return msg
     }
@@ -227,7 +120,7 @@ exports.createUserProfile = async (req, res) => {
         //     u.push(memborCreateObject)
 
         // }
-        const u = memborship.map((d) => ( {...d, userId: authCreate._id}))
+        const u = memborship.map((d) => ({ ...d, userId: authCreate._id }))
 
         const memborShip = await userMemborshipModel.insertMany(u)
 
@@ -241,16 +134,124 @@ exports.createUserProfile = async (req, res) => {
     }
 }
 
+//{email: ''}
 exports.getUserProfile = async (req, res) => {
 
-    const { searchBody, sortBody = { name: 1 }, skipBody, limitBody } = req.body
+    let { searchBody, sortBody = { name: 1 }, skipBody, limitBody } = req.body || {}
 
-
+    limitBody = parseInt(limitBody)
     try {
 
-        const createdUser = await userProfileModel.find().sort(sortBody)
 
-        res.status(200).json({ mg: 'Data Created', data: createdUser })
+        const createdUser = await userAuthModel.aggregate([
+            {
+                '$match': searchBody
+            },
+            {
+                '$limit': limitBody
+            }, {
+                '$skip': skipBody
+            }, {
+                '$project': {
+                    'email': 1
+                }
+            }, {
+                '$lookup': {
+                    'from': 'users',
+                    'localField': '_id',
+                    'foreignField': 'userId',
+                    'as': 'profileData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$profileData'
+                }
+            }, {
+                '$project': {
+                    'email': 1,
+                    'profileData': {
+                        'username': 1,
+                        'education': 1
+                    }
+                }
+            }, {
+                '$lookup': {
+                    'from': 'usermemborships',
+                    'localField': '_id',
+                    'foreignField': 'userId',
+                    'as': 'MemborshipData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$MemborshipData'
+                }
+            }, {
+                '$lookup': {
+                    'from': 'roles',
+                    'localField': 'MemborshipData.roleId',
+                    'foreignField': '_id',
+                    'as': 'roleData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$roleData'
+                }
+            }, {
+                '$lookup': {
+                    'from': 'departments',
+                    'localField': 'MemborshipData.departmentId',
+                    'foreignField': '_id',
+                    'as': 'departmentData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$departmentData'
+                }
+            }, {
+                '$project': {
+                    'roleData': {
+                        '_id': 0,
+                        'createdAt': 0,
+                        'updatedAt': 0,
+                        'isActive': 0,
+                        'isDeleted': 0,
+                        '__v': 0
+                    },
+                    'departmentData': {
+                        '_id': 0,
+                        'createdAt': 0,
+                        'updatedAt': 0,
+                        'isActive': 0,
+                        'isDeleted': 0,
+                        '__v': 0
+                    }
+                }
+            },
+            {
+                '$group': {
+                    '_id': '$_id',
+                    'email': { '$first': '$email' },
+                    'profileData': { '$first': '$profileData' },
+                    'memberships': {
+                        '$push': {
+                            '_id': '$MemborshipData._id',
+                            'userId': '$MemborshipData.userId',
+                            'roleId': '$MemborshipData.roleId',
+                            'departmentId': '$MemborshipData.departmentId',
+                            'isPrimary': '$MemborshipData.isPrimary',
+                            'roleData': '$roleData',
+                            'departmentData': '$departmentData'
+                        }
+                    }
+                }
+            }
+
+        ])
+
+        res.status(200).json({ mg: ' All Data here', data: createdUser })
+
+
+
     }
 
     catch (err) {
@@ -260,37 +261,180 @@ exports.getUserProfile = async (req, res) => {
     }
 }
 
-exports.EditUserProfile = async (req, res) => {
 
-    const { id } = req.params
+//searchBody:{_id:''}
+exports.findByIdProfile = async (req, res) => {
 
-    const { username, education } = req.body
+    let { searchBody } = req.body || {}
+
+    searchBody = {
+        ...searchBody,
+        _id: new ObjectId(searchBody._id)
+    };
 
 
     try {
 
+
+        const createdUser = await userAuthModel.aggregate([
+            {
+                '$match': searchBody
+            },
+            {
+                '$project': {
+                    'email': 1,
+
+                }
+            }, {
+                '$lookup': {
+                    'from': 'users',
+                    'localField': '_id',
+                    'foreignField': 'userId',
+                    'as': 'profileData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$profileData'
+                }
+            }, {
+                '$project': {
+                    'email': 1,
+                    'profileData': {
+                        'username': 1,
+                        'education': 1
+                    }
+                }
+            }, {
+                '$lookup': {
+                    'from': 'usermemborships',
+                    'localField': '_id',
+                    'foreignField': 'userId',
+                    'as': 'MemborshipData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$MemborshipData'
+                }
+            }, {
+                '$lookup': {
+                    'from': 'roles',
+                    'localField': 'MemborshipData.roleId',
+                    'foreignField': '_id',
+                    'as': 'roleData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$roleData'
+                }
+            }, {
+                '$lookup': {
+                    'from': 'departments',
+                    'localField': 'MemborshipData.departmentId',
+                    'foreignField': '_id',
+                    'as': 'departmentData'
+                }
+            }, {
+                '$unwind': {
+                    'path': '$departmentData'
+                }
+            }, {
+                '$project': {
+                    'roleData': {
+                        '_id': 0,
+                        'createdAt': 0,
+                        'updatedAt': 0,
+                        'isActive': 0,
+                        'isDeleted': 0,
+                        '__v': 0
+                    },
+                    'departmentData': {
+                        '_id': 0,
+                        'createdAt': 0,
+                        'updatedAt': 0,
+                        'isActive': 0,
+                        'isDeleted': 0,
+                        '__v': 0
+                    }
+                }
+            },
+            {
+                '$group': {
+                    '_id': '$_id',
+                    'email': { '$first': '$email' },
+                    'profileData': { '$first': '$profileData' },
+                    'memberships': {
+                        '$push': {
+                            '_id': '$MemborshipData._id',
+                            'userId': '$MemborshipData.userId',
+                            'roleId': '$MemborshipData.roleId',
+                            'departmentId': '$MemborshipData.departmentId',
+                            'isPrimary': '$MemborshipData.isPrimary',
+                            'roleData': '$roleData',
+                            'departmentData': '$departmentData'
+                        }
+                    }
+                }
+            }
+
+        ])
+
+        let [data] = createdUser
+
+        res.status(200).json({ msg: ' All Data here', data: data })
+
+
+    }
+
+    catch (err) {
+
+        return res.status(500).json({ msg: err.message })
+
+    }
+}
+
+
+
+exports.EditUserProfile = async (req, res) => {
+
+
+    const { id, username, email, education, memborship } = req.body
+
+
+    try {
+
+        const isPasswordCheck = false
+
         //require mate check kryu
-        const requireFuncResponse = requireFunc({ username, res, education })
+        const requireFuncResponse = requireFunc({ username, email, res, education, isPasswordCheck })
 
         if (requireFuncResponse.length !== 0) {
             return res.status(401).json({ msg: requireFuncResponse })
         }
 
-        //exist no code
-        const exsistEditFuncResponse = await existsEditFunc({ userProfileModel, res, id })
 
-        if (exsistFuncResponse.length !== 0) {
-            return res.status(401).json({ msg: exsistFuncResponse })
+        const isExistEmail = await userAuthModel.findOne({ $and: [{ _id: { $ne: id } }, { email: { $eq: email } }] })
+        if (isExistEmail) {
+            return res.status(400).json({ msg: 'Email is exists' })
+
         }
+        const isExistProfile = await userProfileModel.findOne({ $and: [{ userId: { $ne: id } }, { username: { $eq: username } }] })
+        if (isExistProfile) {
+            return res.status(400).json({ msg: 'username is exists' })
 
-        const deleteMembor = await userMemborshipModel.findByIdAndDelete(id)
-        const deleteAuth = await userProfileModel.findByIdAndDelete(id)
-        const createData = await userMemborshipModel.create()
+        }
+        const deleteMembor = await userMemborshipModel.deleteMany({ userId: new ObjectId(id) })
 
-        // let createBody = { ...req.body, createdAt: Date.now(), updatedAt: Date.now() }
-        // const createdUser = await userProfileModel.findByIdAndUpdate(id, {createBody})
+        const createData = await userAuthModel.findOneAndUpdate({_id:id}, { email, updatedAt: Date.now() })
 
-        res.sstatus(200).json({ mg: 'Data Created', data: createdUser })
+        let createBody = { education: education, username: username, updatedAt: Date.now() }
+        const createdUser = await userProfileModel.findOneAndUpdate({ userId: new ObjectId(id) }, createBody)
+
+        const u = memborship.map((d) => ({ ...d, userId: createData._id }))
+
+        const memborShip = await userMemborshipModel.insertMany(u)
+
+
+        return res.status(200).json({ msg: 'Data updated' })
     }
 
     catch (err) {

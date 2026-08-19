@@ -36,17 +36,28 @@ exports.getRole = async (req, res) => {
     // const { limitBody, skipBody, sortBody, searchBody, sortByBody } = req.body
     // (searchBody).sort(sortBody).limit(limitBody).skip(limitBody * skipBody)
 
-    const { limitBody, skipBody } = req.body
+    const { limitBody, skipBody } = req.body || {}
 
     try {
 
-        const cr = await roleSchema.find().limit(limitBody).skip(limitBody * skipBody)
-        const count = await roleSchema.countDocuments()
-        res.status(200).json({
-            msg: 'All roles Registered users are here ',
-            data: cr,
-            count: count
-        })
+        if (limitBody == null || skipBody== null) {
+            const f = await roleSchema.find()
+            res.status(200).json({
+                msg: 'All roles Registered users are here ',
+                data: f,
+            })
+        }
+
+        else {
+
+            const cr = await roleSchema.find().limit(limitBody).skip(limitBody * skipBody)
+            const count = await roleSchema.countDocuments()
+            res.status(200).json({
+                msg: 'All roles Registered users and filters are here ',
+                data: cr,
+                count: count
+            })
+        }
 
     }
 
