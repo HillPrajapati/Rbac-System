@@ -76,13 +76,7 @@ async function existsFunc({ username, email }) {
     return msg
 }
 
-// async function existsEditFunc(userProfileModel, res, id) {
 
-//     const existId = await userProfileModel.findOne($ne:{_id: id})
-// }
-
-// {username: 'k', education:[{degree:'', institution:'', year:0, cgpa:0 }], email:'', password:'', roleNames  
-//[{ roleId:1, departmentId:1, isPrimary:false}]
 exports.createUserProfile = async (req, res) => {
 
     try {
@@ -113,13 +107,7 @@ exports.createUserProfile = async (req, res) => {
         let createBody = { ...req.body, userId: authCreate._id, createdAt: Date.now(), updatedAt: Date.now() }
         const createdUser = await userProfileModel.create(createBody)
 
-        // let u = []
-        // for (let i = 0; i < memborship.length; i++) {
-
-        //     const memborCreateObject = { userId: authCreate._id, roleId: memborShip[i].roleId, departmentId: memborship[i].departmentId, isPrimary: memborShip[i].isPrimary}
-        //     u.push(memborCreateObject)
-
-        // }
+       
         const u = memborship.map((d) => ({ ...d, userId: authCreate._id }))
 
         const memborShip = await userMemborshipModel.insertMany(u)

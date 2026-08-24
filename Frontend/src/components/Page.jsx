@@ -6,6 +6,8 @@ import Form from "./ProfileForm/Form";
 import RoleList from "./Role/RoleList";
 import DepartmentList from "./Department/DepartmentList";
 import FormList from "./ProfileForm/FormList";
+import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 
 const Page = () => {
 
@@ -16,6 +18,8 @@ const Page = () => {
     { name: 'Department', icon: 4, id: 5 }]
 
     const limitNumb = [1, 2, 3, 5]
+      const navigate = useNavigate();
+    
 
     const [selectedSidebar, setSelectedSidebar] = useState(1)
 
@@ -23,6 +27,12 @@ const Page = () => {
         setSelectedSidebar(a.id)
 
     }
+
+    // useEffect(() => {
+    //     if(!localStorage.getItem('Token')){
+    //           navigate('/register')
+    //     }
+    // }, [])
 
     return (
         <div>
