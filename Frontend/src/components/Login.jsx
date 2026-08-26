@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { getLoginFrontend } from '../Slice/LoginSlice'
 import { useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
 
 
 const Login = () => {
@@ -32,11 +33,10 @@ const Login = () => {
     const handleLogin = async () => {
 
         await dispatch(getLoginFrontend(login))
-        console.log('>>>>>>>>>>>>>>>>',token)
-        localStorage.setItem('Token',token)
         navigate('/page')
         setLogin({ email: '', password: '' })
     }
+
 
     return (
         <div>

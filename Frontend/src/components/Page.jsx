@@ -8,6 +8,12 @@ import DepartmentList from "./Department/DepartmentList";
 import FormList from "./ProfileForm/FormList";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
+// import ModuleList from "./Module/ModuleList";
+import ModuleForm from "./Module/ModuleForm";
+import ModuleList from "./Module/ModuleList";
+import { useDispatch } from "react-redux";
+import { logout } from "../Slice/LoginSlice";
+
 
 const Page = () => {
 
@@ -15,11 +21,16 @@ const Page = () => {
     { name: 'Branch', icon: 1, id: 2 },
     { name: 'Roles', icon: 2, id: 3 },
     { name: 'UserProfile', icon: 3, id: 4 },
-    { name: 'Department', icon: 4, id: 5 }]
+    { name: 'Department', icon: 4, id: 5 },
+    { name: 'Module', icon: 5, id: 6 },
+    ]
+
+    const dispatch = useDispatch()
+    const navigate = useNavigate();
+
 
     const limitNumb = [1, 2, 3, 5]
-      const navigate = useNavigate();
-    
+
 
     const [selectedSidebar, setSelectedSidebar] = useState(1)
 
@@ -28,11 +39,15 @@ const Page = () => {
 
     }
 
-    // useEffect(() => {
-    //     if(!localStorage.getItem('Token')){
-    //           navigate('/register')
-    //     }
-    // }, [])
+    const handleLogOut = () => {
+
+        localStorage.clear('Token')
+
+        dispatch(logout())
+
+        navigate('/login')
+    }
+
 
     return (
         <div>
@@ -46,7 +61,7 @@ const Page = () => {
                 }}
             >
                 <h3>Support System</h3>
-                <button>LogOut</button>
+                <button onClick={handleLogOut}>LogOut</button>
             </div>
 
             {/* Sidebar + Divider + Main Content */}
@@ -65,7 +80,7 @@ const Page = () => {
                 >
 
                     {allSidebar.map((a) => (
-                        <div style={{ justifyContent: 'space-between', display: 'flex', background: `${selectedSidebar === 1 ? 'green' : 'grey'}` }} onClick={() => handleClickSidebar(a)
+                        <div style={{ justifyContent: 'space-between', display: 'flex', background: `${selectedSidebar === a.id ? 'green' : 'grey'}` }} onClick={() => handleClickSidebar(a)
                         }>
 
                             <h3>{a.icon} </h3>
@@ -88,11 +103,13 @@ const Page = () => {
 
                 {selectedSidebar === 2 && <Branch limitNumb={limitNumb} />}
 
-                {selectedSidebar === 3 && <RoleList limitNumb={limitNumb}/>}
+                {selectedSidebar === 3 && <RoleList limitNumb={limitNumb} />}
 
-                {selectedSidebar === 4 && <FormList limitNumb = { limitNumb }/>}
+                {selectedSidebar === 4 && <FormList limitNumb={limitNumb} />}
 
-                {selectedSidebar === 5 && <DepartmentList limitNumb={limitNumb}/>}
+                {selectedSidebar === 5 && <DepartmentList limitNumb={limitNumb} />}
+
+                {selectedSidebar === 6 && <ModuleList />}
 
 
             </div>

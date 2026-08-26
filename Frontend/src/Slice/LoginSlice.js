@@ -8,6 +8,8 @@ export const getLoginFrontend = createAsyncThunk(
   "Login/getLogin",
   async (login) => {
     const response = await axios.post(`${API}/login`, login);
+        localStorage.setItem('Token',response.data.token)
+
     return response.data;
   }
 );
@@ -22,7 +24,13 @@ const loginSlice = createSlice({
     loading: false,
     error: null,
   },
-  reducers: {},
+  reducers: {
+    logout: (state) => {
+      state.token = "";
+      state.userData = [];
+      state.error = null;
+    },
+  },
 
   extraReducers: (builder) => {
     builder
@@ -45,5 +53,7 @@ const loginSlice = createSlice({
      
   },
 });
+
+export const { logout } = loginSlice.actions;
 
 export default loginSlice.reducer;
