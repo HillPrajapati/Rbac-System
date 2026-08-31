@@ -19,7 +19,7 @@ const userProfilehRoute = require("./routes/userProfileRoute");
 const roleRoute = require("./routes/roleRoute");
 const departmentRoute = require("./routes/departmentRoute");
 const registerLoginRoute = require("./routes/registerRoute");
-
+const moduleRoute = require('./routes/moduleRoute')
 
 
 const app = express();
@@ -44,7 +44,7 @@ app.use("/api/userProfile", userProfilehRoute );
 app.use("/api/role", roleRoute );
 app.use("/api/department", departmentRoute );
 app.use("/api/register-login", registerLoginRoute );
-
+app.use("/api/module", moduleRoute );
 
 
 
